@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  # Run the full pipeline (ingest + train + predict)
+  pipeline:
+    build: .
+    command: python run_pipeline.py --step all --days 90
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+    env_file: .env
+
+  # FastAPI backend
+  api:
+    build: .
+    command: uvicorn src.api:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+    env_file: .env
+
+  # Streamlit dashboard
+  dashboard:
+    build: .
+    command: streamlit run src/dashboard.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+    env_file: .env
+
+  # MLflow tracking server
+  mlflow:
+    build: .
+    command: mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///artifacts/mlflow.db
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./artifacts:/app/artifacts

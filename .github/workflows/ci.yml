@@ -1,0 +1,46 @@
+name: Nordic Energy Forecast V2 CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run tests
+        run: pytest tests/ -v
+
+      - name: Test database init
+        run: python -c "from src.database import init_database; init_database(); print('DB OK')"
+
+      - name: Test knowledge graph
+        run: python -c "from src.knowledge_graph import NordicEnergyGraph; kg = NordicEnergyGraph(); kg.print_summary()"
+
+      - name: Test model instantiation
+        run: python -m src.model
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t nordic-energy-v2 .

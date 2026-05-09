@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Environment
+.env
+
+# Data & Artifacts
+data/*.db
+data/*.db-wal
+data/*.db-shm
+artifacts/*.pt
+artifacts/*.pkl
+artifacts/*.json
+artifacts/mlflow.db
+mlruns/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Logs
+*.log
