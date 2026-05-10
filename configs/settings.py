@@ -125,11 +125,11 @@ TEMPORAL_CONFIG = {
 
 # ── Training ───────────────────────────────────────────────────────
 TRAINING_CONFIG = {
-    "batch_size": 32,
+    "batch_size": 16,
     "learning_rate": 1e-3,
     "weight_decay": 1e-5,
-    "epochs": 50,
-    "patience": 10,            # early stopping
+    "epochs": 10,
+    "patience": 3,            
     "test_size": 0.2,
     "val_size": 0.1,
 }

@@ -9,6 +9,7 @@ venv/
 
 # Environment
 .env
+.env.example
 
 # Data & Artifacts
 data/*.db

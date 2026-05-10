@@ -48,21 +48,32 @@ def load_best_model(model_name: str = "gnn_transformer") -> tuple:
     kg = NordicEnergyGraph()
     static_dim = kg.static_node_features.shape[1]
 
+    # ── Auto-detect the seq_length the model was trained with ──
+    # The pos_encoding tensor has shape (1, seq_length, hidden_dim)
+    state_dict = torch.load(model_path, weights_only=True, map_location="cpu")
+    detected_seq_length = TEMPORAL_CONFIG["seq_length"]  # default fallback
+    if "temporal_transformer.pos_encoding" in state_dict:
+        detected_seq_length = state_dict["temporal_transformer.pos_encoding"].shape[1]
+        print(f"  ℹ️  Detected seq_length={detected_seq_length} from checkpoint")
+
     if model_name == "gnn_lstm":
         model = NordicLSTMModel(
             node_feature_dim=node_feat_dim,
             static_feature_dim=static_dim,
             num_zones=NUM_ZONES,
+            seq_length=detected_seq_length,
         )
     else:
         model = NordicPriceForecastModel(
             node_feature_dim=node_feat_dim,
             static_feature_dim=static_dim,
             num_zones=NUM_ZONES,
+            seq_length=detected_seq_length,
         )
 
-    model.load_state_dict(torch.load(model_path, weights_only=True, map_location="cpu"))
+    model.load_state_dict(state_dict)
     model.eval()
+    model._detected_seq_length = detected_seq_length  # remember for prediction
 
     print(f"  ✅ Loaded {model_name} (R²={metrics.get('overall_r2', 'N/A')})")
     return model, metrics
@@ -99,7 +110,9 @@ def predict_next_hour(model_name: str = "gnn_transformer") -> pd.DataFrame:
     snapshots = build_all_graph_snapshots(zone_features, data)
     kg = NordicEnergyGraph()
 
-    seq_length = min(TEMPORAL_CONFIG["seq_length"], len(snapshots) - 1)
+    # Use the seq_length the model was trained with (auto-detected during load)
+    model_seq_length = getattr(model, "_detected_seq_length", TEMPORAL_CONFIG["seq_length"])
+    seq_length = min(model_seq_length, len(snapshots) - 1)
     if seq_length < 24:
         print(f"  ❌ Only {len(snapshots)} snapshots, need at least 25")
         return pd.DataFrame()
